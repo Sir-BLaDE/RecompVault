@@ -75,7 +75,24 @@ public static class ScannerService
         EnsureTitleMap();
         if (_titleMap!.TryGetValue(folderName, out var t)) return t;
         var k = LaunchPicker.TitleKey(folderName);
-        return k.Length >= 4 && _titleMapByKey!.TryGetValue(k, out t) ? t : null;
+        if (k.Length >= 4 && _titleMapByKey!.TryGetValue(k, out t)) return t;
+
+        // Fallback: coincide por clave normalizada contenida (carpetas con sufijo de versión/nombres largos)
+        if (k.Length >= 6)
+        {
+            string? best = null; int bestLen = 0;
+            foreach (var kv in _titleMap!)
+            {
+                var kk = LaunchPicker.TitleKey(kv.Key);
+                if (kk.Length < 6) continue;
+                if (k.Contains(kk, StringComparison.OrdinalIgnoreCase) || kk.Contains(k, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (kk.Length > bestLen) { bestLen = kk.Length; best = kv.Value; }
+                }
+            }
+            if (best != null) return best;
+        }
+        return null;
     }
 
     /// <param name="previous">Juegos del escaneo anterior (o de la caché) por ruta normalizada: las carpetas
